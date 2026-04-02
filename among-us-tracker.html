@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statiq Crew</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#FF4655;--green:#00FF9C;--blue:#4FC3F7;--yellow:#FFD600;--purple:#C084FC;--bg:#0A0C10;--bg2:#11141A;--bg3:#1A1E27;--border:rgba(255,255,255,0.08);--text:#E0E6F0;--muted:#5A6478;--font-d:'Orbitron',monospace;--font-m:'Share Tech Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-m);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d,3s) infinite var(--delay,0s)}
+@keyframes twinkle{0%,100%{opacity:var(--min,.1)}50%{opacity:var(--max,.8)}}
+.app{position:relative;z-index:1;min-height:100vh}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem}
+
+/* SETUP */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2.5rem 2rem;width:100%;max-width:440px;text-align:center;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.ship-icon{font-size:56px;margin-bottom:1rem;display:block;animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.ttl{font-family:var(--font-d);font-size:1.1rem;font-weight:800;color:var(--green);letter-spacing:.12em;margin-bottom:.3rem}
+.sub{font-size:.75rem;color:var(--muted);margin-bottom:2rem;letter-spacing:.08em}
+.lbl{font-size:.65rem;color:var(--muted);letter-spacing:.12em;margin-bottom:.5rem;display:block;text-align:left}
+.setup-step{margin-bottom:1.2rem}
+.role-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.role-btn{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:.8rem;cursor:pointer;transition:all .2s;font-family:var(--font-m);color:var(--muted);font-size:.8rem;letter-spacing:.06em}
+.role-btn:hover{border-color:rgba(255,255,255,.2);color:var(--text)}
+.role-btn.sel{border-color:var(--green);color:var(--green);background:rgba(0,255,156,.06)}
+.role-btn .ri{font-size:1.4rem;display:block;margin-bottom:.3rem}
+.inp{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem;color:var(--text);font-family:var(--font-m);font-size:.9rem;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--green)}
+.inp::placeholder{color:var(--muted)}
+.host-only{display:none}.host-only.vis{display:block;margin-top:.75rem}
+.btn-p{width:100%;background:var(--green);color:#000;border:none;border-radius:8px;padding:.85rem;font-family:var(--font-d);font-size:.75rem;font-weight:600;letter-spacing:.15em;cursor:pointer;transition:all .2s;margin-top:.5rem}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,255,156,.3)}
+.btn-p:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.err{color:var(--red);font-size:.75rem;margin-top:.5rem;display:none}.err.vis{display:block}
+.divider{display:flex;align-items:center;gap:.75rem;margin:1.2rem 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.divider span{font-size:.65rem;color:var(--muted);letter-spacing:.1em;white-space:nowrap}
+.gid-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.6rem 1rem;display:flex;align-items:center;gap:.5rem;cursor:pointer;transition:border-color .2s}
+.gid-box:hover{border-color:rgba(255,255,255,.2)}
+.gid-val{font-size:.8rem;color:var(--blue);letter-spacing:.06em}
+.copy-hint{font-size:.6rem;color:var(--muted);opacity:.7;margin-left:auto}
+
+/* CONNECTING */
+.conn-wrap{text-align:center}
+.conn-ttl{font-family:var(--font-d);font-size:.9rem;color:var(--green);letter-spacing:.15em;margin-bottom:.5rem}
+.dots::after{content:'';animation:dots 1.2s infinite}
+@keyframes dots{0%{content:'.'}33%{content:'..'}66%{content:'...'}}
+
+/* PLAYER SCREEN */
+.top-bar{width:100%;max-width:600px;display:flex;align-items:center;justify-content:space-between;padding:1rem 0;margin-bottom:.75rem}
+.pname{font-family:var(--font-d);font-size:.75rem;color:var(--green);letter-spacing:.1em}
+.sbadge{font-size:.65rem;letter-spacing:.1em;padding:.25rem .6rem;border-radius:20px;border:1px solid}
+.s-alive{border-color:var(--green);color:var(--green)}
+.s-ghost{border-color:var(--muted);color:var(--muted)}
+.s-imp{border-color:var(--red);color:var(--red)}
+
+/* GLOBAL TASK PROGRESS BAR (top of player screen) */
+.global-prog-wrap{width:100%;max-width:600px;margin-bottom:.4rem}
+.global-prog-label{font-size:.6rem;color:var(--muted);letter-spacing:.1em;margin-bottom:.3rem;display:flex;justify-content:space-between}
+.global-prog-bar{width:100%;background:var(--bg3);border-radius:3px;height:5px;overflow:hidden}
+.global-prog-fill{height:100%;background:var(--green);border-radius:3px;transition:width .6s ease;box-shadow:0 0 8px rgba(0,255,156,.5)}
+
+.task-hdr{font-family:var(--font-d);font-size:.65rem;color:var(--muted);letter-spacing:.12em;margin-bottom:.75rem;width:100%;max-width:600px}
+.my-prog-wrap{width:100%;max-width:600px;background:var(--bg3);border-radius:4px;height:4px;margin-bottom:1.2rem;overflow:hidden}
+.my-prog-fill{height:100%;background:var(--blue);border-radius:4px;transition:width .5s ease}
+
+.tasks-grid{display:flex;flex-direction:column;gap:8px;width:100%;max-width:600px}
+.task-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;display:flex;align-items:center;gap:.9rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.task-card:hover:not(.done):not(.locked){border-color:rgba(79,195,247,.4)}
+.task-card.done{border-color:rgba(0,255,156,.2);background:rgba(0,255,156,.04);cursor:default}
+.task-card.locked{opacity:.4;cursor:not-allowed}
+.task-card.fake{border-color:rgba(255,70,85,.1)}
+.room-tag{font-size:.6rem;color:var(--blue);letter-spacing:.08em;background:rgba(79,195,247,.1);padding:.2rem .45rem;border-radius:4px;white-space:nowrap}
+.task-card.done .room-tag{color:var(--green);background:rgba(0,255,156,.1)}
+.task-card.fake .room-tag{color:var(--red);background:rgba(255,70,85,.1)}
+.tinfo{flex:1}
+.tname{font-size:.82rem;color:var(--text);margin-bottom:.15rem}
+.task-card.done .tname{color:var(--muted);text-decoration:line-through}
+.tdesc{font-size:.68rem;color:var(--muted)}
+.tchk{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.75rem;transition:all .2s}
+.task-card.done .tchk{background:var(--green);border-color:var(--green);color:#000}
+@keyframes taskPop{0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+.task-card.just-done{animation:taskPop .3s ease}
+
+.ghost-note{background:rgba(90,100,120,.1);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;font-size:.72rem;color:var(--muted);width:100%;max-width:600px;margin-bottom:1rem;text-align:center}
+
+/* MINI-GAME OVERLAY */
+.mg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;z-index:500;opacity:0;pointer-events:none;transition:opacity .2s}
+.mg-overlay.vis{opacity:1;pointer-events:all}
+.mg-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2rem;width:100%;max-width:380px;text-align:center;position:relative}
+.mg-title{font-family:var(--font-d);font-size:.85rem;color:var(--blue);letter-spacing:.12em;margin-bottom:.3rem}
+.mg-room{font-size:.65rem;color:var(--muted);margin-bottom:1.5rem;letter-spacing:.1em}
+.mg-close{position:absolute;top:.8rem;right:.8rem;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:.2rem}
+
+/* wire game */
+.wire-wrap{display:flex;justify-content:space-between;align-items:stretch;gap:1rem;margin-bottom:1.2rem;min-height:180px}
+.wire-col{display:flex;flex-direction:column;justify-content:space-around;gap:.5rem}
+.wire-node{width:36px;height:36px;border-radius:50%;border:2px solid;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:600}
+.wire-node:hover{transform:scale(1.1)}
+.wire-node.connected{opacity:.5;cursor:default}
+.wire-node.selected{box-shadow:0 0 12px currentColor}
+.wire-canvas{flex:1;position:relative}
+.wire-canvas svg{width:100%;height:100%;position:absolute;inset:0}
+
+/* hold button */
+.hold-btn{width:120px;height:120px;border-radius:50%;background:var(--bg3);border:3px solid var(--blue);cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;font-size:.75rem;color:var(--blue);letter-spacing:.08em;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;transition:border-color .2s}
+.hold-btn:active,.hold-btn.holding{border-color:var(--green);color:var(--green)}
+.hold-fill{position:absolute;bottom:0;left:0;right:0;background:rgba(0,255,156,.15);transition:height .1s linear}
+.hold-timer{font-family:var(--font-d);font-size:1.4rem;color:var(--green);margin-bottom:.5rem}
+
+/* scanner */
+.scanner-wrap{position:relative;width:200px;height:120px;margin:0 auto 1.2rem;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg3)}
+.scanner-body{width:60px;height:100%;background:rgba(0,255,156,.08);border:1px solid rgba(0,255,156,.2);border-radius:4px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.scanner-beam{position:absolute;top:0;bottom:0;width:3px;background:var(--green);box-shadow:0 0 10px var(--green);animation:scan 2s ease-in-out infinite}
+@keyframes scan{0%,100%{left:10%}50%{left:85%}}
+.scanner-timer{font-family:var(--font-d);font-size:1.4rem;color:var(--green);margin-bottom:.5rem}
+.scanner-warn{color:var(--red);font-size:.75rem;min-height:1.2rem}
+
+/* equation */
+.eq-display{font-family:var(--font-d);font-size:1.8rem;color:var(--yellow);margin-bottom:1.2rem;letter-spacing:.05em}
+.eq-inp{width:100%;background:var(--bg3);border:2px solid var(--border);border-radius:8px;padding:.75rem;color:var(--text);font-family:var(--font-d);font-size:1.2rem;text-align:center;outline:none;transition:border-color .2s;margin-bottom:.8rem}
+.eq-inp:focus{border-color:var(--yellow)}
+.eq-feedback{font-size:.75rem;min-height:1.1rem;margin-bottom:.5rem}
+
+/* sequence */
+.seq-display{display:flex;gap:.5rem;justify-content:center;margin-bottom:1.2rem;flex-wrap:wrap}
+.seq-dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);transition:all .2s}
+.seq-dot.active{transform:scale(1.3)}
+.seq-btns{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}
+.seq-btn{padding:.7rem;border-radius:8px;border:2px solid;cursor:pointer;font-family:var(--font-m);font-size:.8rem;transition:all .15s;background:transparent}
+.seq-btn:hover{filter:brightness(1.3)}
+.seq-btn:active{transform:scale(.95)}
+.seq-status{font-size:.72rem;color:var(--muted);min-height:1.1rem}
+
+/* typing */
+.type-code{font-family:var(--font-d);font-size:1.4rem;color:var(--blue);letter-spacing:.3em;margin-bottom:1.2rem;word-break:break-all}
+.type-inp{width:100%;background:var(--bg3);border:2px solid var(--border);border-radius:8px;padding:.75rem;color:var(--text);font-family:var(--font-d);font-size:1rem;text-align:center;outline:none;transition:border-color .2s;letter-spacing:.2em;margin-bottom:.5rem;text-transform:uppercase}
+.type-inp:focus{border-color:var(--blue)}
+
+/* asteroids */
+.ast-wrap{position:relative;width:100%;height:180px;background:var(--bg3);border-radius:8px;overflow:hidden;margin-bottom:1rem;border:1px solid var(--border)}
+.asteroid{position:absolute;width:36px;height:36px;background:var(--bg);border:2px solid #888;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;cursor:pointer;transition:transform .1s;animation:astAppear .15s ease}
+@keyframes astAppear{0%{transform:scale(0)}100%{transform:scale(1)}}
+.asteroid:hover{transform:scale(1.1)}
+.asteroid:active{transform:scale(.9)}
+.ast-score{font-family:var(--font-d);font-size:1.2rem;color:var(--yellow);margin-bottom:.5rem}
+
+/* MEETING OVERLAY */
+.meeting-overlay{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:1.5rem 1rem;overflow-y:auto;opacity:0;pointer-events:none;transition:opacity .3s}
+.meeting-overlay.vis{opacity:1;pointer-events:all}
+.meeting-banner{font-family:var(--font-d);font-size:1.6rem;font-weight:800;color:var(--red);letter-spacing:.2em;text-shadow:0 0 30px rgba(255,70,85,.6);margin-bottom:.3rem;text-align:center;animation:alertPulse 1s ease-in-out infinite}
+@keyframes alertPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.meeting-sub{font-size:.75rem;color:var(--muted);margin-bottom:1.5rem;text-align:center;letter-spacing:.08em}
+.vote-grid{display:flex;flex-direction:column;gap:.5rem;width:100%;max-width:500px;margin-bottom:1rem}
+.vote-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;display:flex;align-items:center;gap:.75rem;cursor:pointer;transition:all .2s}
+.vote-card:hover:not(.voted):not(.you){border-color:rgba(255,214,0,.4)}
+.vote-card.voted-this{border-color:var(--yellow);background:rgba(255,214,0,.06)}
+.vote-card.voted{opacity:.5;cursor:default}
+.vote-card.you{opacity:.4;cursor:default}
+.vote-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:600;flex-shrink:0}
+.vote-name{flex:1;font-size:.85rem}
+.vote-count{font-family:var(--font-d);font-size:.75rem;color:var(--yellow)}
+.vote-skip{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:.75rem 1rem;cursor:pointer;transition:all .2s;width:100%;max-width:500px;font-family:var(--font-m);color:var(--muted);font-size:.82rem;letter-spacing:.08em;text-align:center;margin-bottom:1rem}
+.vote-skip:hover:not(.voted){border-color:rgba(255,255,255,.2);color:var(--text)}
+.vote-skip.voted-this{border-color:var(--yellow);color:var(--yellow)}
+.vote-waiting{font-size:.75rem;color:var(--muted);text-align:center;letter-spacing:.08em;margin-bottom:1rem}
+.vote-closed-msg{background:rgba(255,214,0,.06);border:1px solid rgba(255,214,0,.2);border-radius:10px;padding:1rem;font-size:.8rem;color:var(--yellow);text-align:center;width:100%;max-width:500px;letter-spacing:.08em}
+
+/* HOST SCREEN */
+.host-screen{align-items:stretch;justify-content:flex-start;padding:1.5rem;max-width:960px;margin:0 auto;width:100%}
+.host-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:.75rem}
+.host-ttl{font-family:var(--font-d);font-size:1rem;font-weight:800;color:var(--red);letter-spacing:.15em}
+.host-sub{font-size:.68rem;color:var(--muted);margin-top:.2rem}
+.sync-ind{font-size:.65rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:syncPulse 2s ease-in-out infinite}
+@keyframes syncPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-dot.err{background:var(--red);animation:none}
+.sync-dot.saving{background:var(--yellow);animation:none}
+
+.host-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn-meet{background:var(--red);color:#fff;border:none;border-radius:8px;padding:.65rem 1.1rem;font-family:var(--font-d);font-size:.6rem;font-weight:600;letter-spacing:.12em;cursor:pointer;transition:all .2s;animation:meetGlow 2s ease-in-out infinite}
+@keyframes meetGlow{0%,100%{box-shadow:0 0 8px rgba(255,70,85,.3)}50%{box-shadow:0 0 20px rgba(255,70,85,.6)}}
+.btn-meet:hover{transform:scale(1.03)}
+.btn-meet:disabled{opacity:.4;animation:none;cursor:not-allowed;transform:none}
+.btn-end-meet{background:var(--yellow);color:#000;border:none;border-radius:8px;padding:.65rem 1.1rem;font-family:var(--font-d);font-size:.6rem;font-weight:600;letter-spacing:.12em;cursor:pointer;display:none}
+.btn-end-meet.vis{display:block}
+.btn-close-vote{background:transparent;border:1px solid var(--yellow);color:var(--yellow);border-radius:8px;padding:.65rem 1rem;font-family:var(--font-d);font-size:.6rem;letter-spacing:.1em;cursor:pointer;display:none}
+.btn-close-vote.vis{display:block}
+.btn-sec{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:.65rem 1rem;font-family:var(--font-m);font-size:.65rem;cursor:pointer;letter-spacing:.08em;transition:all .2s}
+.btn-sec:hover{border-color:rgba(255,255,255,.2);color:var(--text)}
+.btn-win{background:var(--green);color:#000;border:none;border-radius:8px;padding:.65rem 1.1rem;font-family:var(--font-d);font-size:.6rem;font-weight:600;letter-spacing:.1em;cursor:pointer;transition:all .2s}
+.btn-win:hover{transform:scale(1.03)}
+
+.overall-wrap{margin-bottom:1rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem}
+.overall-lbl{font-family:var(--font-d);font-size:.6rem;color:var(--muted);letter-spacing:.12em;flex:1}
+.overall-bar-wrap{flex:2;background:var(--bg3);border-radius:4px;height:6px}
+.overall-bar-fill{height:100%;background:var(--green);border-radius:4px;transition:width .5s;box-shadow:0 0 8px rgba(0,255,156,.4)}
+.overall-pct{font-family:var(--font-d);font-size:.85rem;color:var(--green);min-width:40px;text-align:right}
+
+.host-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:640px){.host-grid{grid-template-columns:1fr}}
+.host-panel{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.1rem}
+.panel-ttl{font-family:var(--font-d);font-size:.6rem;color:var(--muted);letter-spacing:.12em;margin-bottom:.9rem;display:flex;align-items:center;justify-content:space-between}
+.panel-cnt{background:var(--bg3);padding:.2rem .45rem;border-radius:4px;font-size:.6rem;color:var(--text)}
+
+.player-row{display:flex;align-items:center;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--border)}
+.player-row:last-child{border-bottom:none}
+.p-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.78rem;flex-shrink:0;font-weight:600}
+.p-info{flex:1;min-width:0}
+.p-name{font-size:.82rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-meta{font-size:.65rem;color:var(--muted)}
+.p-role{font-size:.6rem;padding:.15rem .4rem;border-radius:4px;border:1px solid;margin-left:.3rem}
+.p-role.imp{border-color:var(--red);color:var(--red);background:rgba(255,70,85,.08)}
+.p-role.crew{border-color:var(--blue);color:var(--blue);background:rgba(79,195,247,.08)}
+.p-actions{display:flex;gap:.3rem;flex-shrink:0}
+.btn-kill{background:rgba(255,70,85,.1);border:1px solid rgba(255,70,85,.3);color:var(--red);border-radius:6px;padding:.25rem .5rem;font-family:var(--font-m);font-size:.6rem;cursor:pointer;transition:all .2s}
+.btn-kill:hover{background:rgba(255,70,85,.2)}
+.btn-revive{background:rgba(0,255,156,.1);border:1px solid rgba(0,255,156,.3);color:var(--green);border-radius:6px;padding:.25rem .5rem;font-family:var(--font-m);font-size:.6rem;cursor:pointer}
+.btn-mark-imp{background:rgba(255,70,85,.08);border:1px solid rgba(255,70,85,.2);color:var(--red);border-radius:6px;padding:.25rem .5rem;font-family:var(--font-m);font-size:.6rem;cursor:pointer;transition:all .2s}
+.btn-mark-crew{background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.2);color:var(--blue);border-radius:6px;padding:.25rem .5rem;font-family:var(--font-m);font-size:.6rem;cursor:pointer}
+.elim-row .p-name{color:var(--muted);text-decoration:line-through}
+.elim-row .p-avatar{opacity:.4}
+
+/* Vote tally in host */
+.vote-tally{margin-top:.6rem;background:var(--bg3);border-radius:8px;padding:.75rem}
+.tally-ttl{font-size:.6rem;color:var(--muted);letter-spacing:.1em;margin-bottom:.5rem}
+.tally-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem}
+.tally-name{font-size:.75rem;color:var(--text);flex:1}
+.tally-bar-wrap{width:60px;background:var(--bg2);border-radius:3px;height:4px}
+.tally-bar-fill{height:100%;background:var(--yellow);border-radius:3px;transition:width .3s}
+.tally-count{font-size:.7rem;color:var(--yellow);min-width:16px;text-align:right}
+.tally-skip{font-size:.7rem;color:var(--muted);margin-top:.3rem}
+
+.task-prog-row{display:flex;align-items:center;gap:.6rem;padding:.45rem 0;border-bottom:1px solid var(--border)}
+.task-prog-row:last-child{border-bottom:none}
+.task-prog-name{flex:1;font-size:.76rem;color:var(--text)}
+.task-prog-bar-wrap{width:70px;background:var(--bg3);border-radius:3px;height:4px}
+.task-prog-bar-fill{height:100%;background:var(--green);border-radius:3px;transition:width .4s}
+.task-prog-pct{font-size:.68rem;color:var(--muted);min-width:26px;text-align:right}
+
+.ev-log{margin-top:.5rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem;max-height:160px;overflow-y:auto}
+.ev-log::-webkit-scrollbar{width:4px}
+.ev-log::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px}
+.log-row{font-size:.7rem;color:var(--muted);padding:.28rem 0;border-bottom:1px solid var(--border);display:flex;gap:.45rem}
+.log-row:last-child{border-bottom:none}
+.log-t{opacity:.5;white-space:nowrap}
+.lc-kill{color:var(--red)}.lc-meet{color:var(--yellow)}.lc-task{color:var(--green)}.lc-join{color:var(--blue)}.lc-win{color:var(--purple)}
+.no-p{font-size:.78rem;color:var(--muted);text-align:center;padding:1.2rem 0}
+
+/* WIN SCREEN */
+.win-screen{text-align:center}
+.win-icon{font-size:5rem;display:block;margin-bottom:1rem;animation:winBounce 1s ease-in-out infinite}
+@keyframes winBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.05)}}
+.win-ttl{font-family:var(--font-d);font-size:1.8rem;font-weight:800;letter-spacing:.15em;margin-bottom:.5rem}
+.win-ttl.crew{color:var(--green);text-shadow:0 0 30px rgba(0,255,156,.5)}
+.win-ttl.imp{color:var(--red);text-shadow:0 0 30px rgba(255,70,85,.5)}
+.win-sub{font-size:.85rem;color:var(--muted);margin-bottom:.5rem}
+
+/* MODALS */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:400;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-ov.vis{opacity:1;pointer-events:all}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-top:2px solid var(--red);border-radius:14px;padding:1.6rem;max-width:340px;width:100%;text-align:center}
+.modal-box.green-top{border-top-color:var(--green)}
+.modal-ttl{font-family:var(--font-d);font-size:.85rem;letter-spacing:.12em;margin-bottom:.5rem}
+.modal-ttl.red{color:var(--red)}.modal-ttl.green{color:var(--green)}
+.modal-body{font-size:.78rem;color:var(--muted);margin-bottom:1.4rem;line-height:1.6}
+.modal-acts{display:flex;gap:.6rem}
+.btn-cancel{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:.65rem;font-family:var(--font-m);font-size:.78rem;cursor:pointer;transition:all .2s}
+.btn-cancel:hover{border-color:rgba(255,255,255,.2);color:var(--text)}
+.btn-ok-red{flex:1;background:var(--red);border:none;color:#fff;border-radius:8px;padding:.65rem;font-family:var(--font-m);font-size:.78rem;cursor:pointer}
+.btn-ok-green{flex:1;background:var(--green);border:none;color:#000;border-radius:8px;padding:.65rem;font-family:var(--font-m);font-size:.78rem;cursor:pointer}
+.win-opts{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.2rem}
+.win-opt{padding:.75rem;border-radius:8px;border:1px solid var(--border);cursor:pointer;font-family:var(--font-m);font-size:.8rem;transition:all .2s;background:transparent}
+.win-opt.crew-opt{color:var(--green);border-color:rgba(0,255,156,.3)}
+.win-opt.crew-opt:hover{background:rgba(0,255,156,.08)}
+.win-opt.imp-opt{color:var(--red);border-color:rgba(255,70,85,.3)}
+.win-opt.imp-opt:hover{background:rgba(255,70,85,.08)}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--blue);color:var(--blue);font-size:.75rem;padding:.6rem 1.2rem;border-radius:20px;letter-spacing:.08em;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:600}
+.toast.vis{opacity:1}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="app">
+
+<!-- SETUP -->
+<div class="screen active" id="screen-setup">
+  <div class="card">
+    <span class="ship-icon">🚀</span>
+    <div class="ttl">STATIQ CREW</div>
+    <div class="sub">TASK MANAGEMENT SYSTEM v3.0</div>
+    <div class="setup-step">
+      <span class="lbl">SELECT ROLE</span>
+      <div class="role-sel">
+        <button class="role-btn sel" onclick="selectRole('crewmate')" id="btn-crew"><span class="ri">👷</span>CREWMATE</button>
+        <button class="role-btn" onclick="selectRole('host')" id="btn-host"><span class="ri">🎙️</span>HOST</button>
+      </div>
+    </div>
+    <div class="setup-step">
+      <span class="lbl">YOUR NAME</span>
+      <input class="inp" id="login-name" type="text" placeholder="Enter your name..." maxlength="24"/>
+      <div class="host-only" id="host-pass-grp">
+        <span class="lbl" style="margin-top:.75rem">HOST PASSWORD</span>
+        <input class="inp" id="login-pass" type="password" placeholder="••••••••"/>
+      </div>
+    </div>
+    <div class="divider"><span>GAME SESSION</span></div>
+    <div class="setup-step">
+      <span class="lbl">SHAREABLE LINK <span style="color:var(--blue)">(send to your crew!)</span></span>
+      <div class="gid-box" onclick="copyLink()">
+        <span style="font-size:.7rem;color:var(--muted)">🔗</span>
+        <span class="gid-val" id="gid-display">generating...</span>
+        <span class="copy-hint" id="copy-hint">click to copy</span>
+      </div>
+    </div>
+    <div class="err" id="login-err"></div>
+    <button class="btn-p" onclick="handleLogin()">BOARD THE SHIP →</button>
+  </div>
+</div>
+
+<!-- CONNECTING -->
+<div class="screen" id="screen-conn">
+  <div class="conn-wrap">
+    <div style="font-size:3rem;margin-bottom:1rem">🛸</div>
+    <div class="conn-ttl">CONNECTING<span class="dots"></span></div>
+    <div style="font-size:.75rem;color:var(--muted)" id="conn-msg">Linking to the ship...</div>
+  </div>
+</div>
+
+<!-- PLAYER -->
+<div class="screen" id="screen-player">
+  <div class="top-bar">
+    <div class="pname" id="p-name-disp">CREWMATE</div>
+    <div class="sbadge s-alive" id="p-status">● ALIVE</div>
+  </div>
+  <div class="global-prog-wrap">
+    <div class="global-prog-label"><span>CREW TASK PROGRESS</span><span id="global-pct-lbl">0%</span></div>
+    <div class="global-prog-bar"><div class="global-prog-fill" id="global-prog-fill" style="width:0%"></div></div>
+  </div>
+  <div style="height:.6rem"></div>
+  <div class="task-hdr" id="task-hdr">YOUR TASKS</div>
+  <div class="my-prog-wrap"><div class="my-prog-fill" id="my-prog-fill" style="width:0%"></div></div>
+  <div id="ghost-note" class="ghost-note" style="display:none">👻 You are a ghost — you can still complete tasks to help the crew!</div>
+  <div class="tasks-grid" id="tasks-grid"></div>
+</div>
+
+<!-- HOST -->
+<div class="screen host-screen" id="screen-host" style="display:none">
+  <div class="host-hdr">
+    <div>
+      <div class="host-ttl">HOST DASHBOARD</div>
+      <div class="host-sub" id="host-sub">Real-time game control</div>
+    </div>
+    <div class="sync-ind"><div class="sync-dot" id="sync-dot"></div><span id="sync-lbl">live</span></div>
+    <div class="host-actions">
+      <button class="btn-meet" id="btn-call-meet" onclick="callMeeting()">🚨 MEETING</button>
+      <button class="btn-close-vote" id="btn-close-vote" onclick="closeVoting()">🗳 CLOSE VOTES</button>
+      <button class="btn-end-meet" id="btn-end-meet" onclick="endMeeting()">✓ END MEETING</button>
+      <button class="btn-win" onclick="openWinModal()">🏆 DECLARE WIN</button>
+      <button class="btn-sec" onclick="confirmReset()">↺ RESET</button>
+    </div>
+  </div>
+
+  <div class="overall-wrap">
+    <div class="overall-lbl">OVERALL TASK PROGRESS</div>
+    <div class="overall-bar-wrap"><div class="overall-bar-fill" id="overall-bar" style="width:0%"></div></div>
+    <div class="overall-pct" id="overall-pct">0%</div>
+  </div>
+
+  <div class="host-grid">
+    <div class="host-panel">
+      <div class="panel-ttl">PLAYERS <span class="panel-cnt" id="alive-cnt">0 alive</span></div>
+      <div id="host-players"><div class="no-p">Waiting for players...</div></div>
+      <div id="vote-tally-wrap" style="display:none">
+        <div class="vote-tally">
+          <div class="tally-ttl">LIVE VOTE TALLY</div>
+          <div id="tally-rows"></div>
+        </div>
+      </div>
+    </div>
+    <div class="host-panel">
+      <div class="panel-ttl">TASK BREAKDOWN <span class="panel-cnt" id="tasks-done-cnt">0 done</span></div>
+      <div id="host-tasks"></div>
+    </div>
+  </div>
+  <div class="ev-log" id="ev-log"><div class="log-row"><span class="log-t">--:--</span><span>Waiting for players...</span></div></div>
+</div>
+
+<!-- WIN SCREEN (player) -->
+<div class="screen" id="screen-win">
+  <div class="win-screen">
+    <span class="win-icon" id="win-icon">🎉</span>
+    <div class="win-ttl" id="win-ttl">VICTORY</div>
+    <div class="win-sub" id="win-sub">The crew completed all tasks</div>
+  </div>
+</div>
+
+</div><!-- end .app -->
+
+<!-- MINI-GAME OVERLAY -->
+<div class="mg-overlay" id="mg-overlay">
+  <div class="mg-box">
+    <button class="mg-close" onclick="closeMiniGame()">✕</button>
+    <div class="mg-title" id="mg-title">TASK</div>
+    <div class="mg-room" id="mg-room">ROOM</div>
+    <div id="mg-content"></div>
+  </div>
+</div>
+
+<!-- MEETING OVERLAY (player) -->
+<div class="meeting-overlay" id="meeting-overlay">
+  <div style="font-size:3rem;margin-bottom:.5rem">🚨</div>
+  <div class="meeting-banner">EMERGENCY MEETING</div>
+  <div class="meeting-sub" id="meet-caller-sub">Called by Host</div>
+  <div class="vote-grid" id="vote-grid"></div>
+  <div class="vote-skip" id="vote-skip-btn" onclick="castVote('__skip__')">⏭ SKIP VOTE</div>
+  <div class="vote-waiting" id="vote-waiting">Waiting for others to vote...</div>
+  <div class="vote-closed-msg" id="vote-closed-msg" style="display:none">🗳️ Voting closed — awaiting host announcement</div>
+</div>
+
+<!-- KILL MODAL -->
+<div class="modal-ov" id="kill-modal">
+  <div class="modal-box">
+    <div class="modal-ttl red">CONFIRM ELIMINATION</div>
+    <div class="modal-body" id="kill-modal-body"></div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="closeModal('kill-modal')">CANCEL</button>
+      <button class="btn-ok-red" onclick="confirmKill()">ELIMINATE</button>
+    </div>
+  </div>
+</div>
+
+<!-- WIN MODAL (host) -->
+<div class="modal-ov" id="win-modal">
+  <div class="modal-box green-top">
+    <div class="modal-ttl green">DECLARE WINNER</div>
+    <div class="modal-body">Who wins this round?</div>
+    <div class="win-opts">
+      <button class="win-opt crew-opt" onclick="declareWin('crew')">✅ CREWMATES WIN<br><span style="font-size:.65rem;opacity:.7">Tasks completed / all impostors voted out</span></button>
+      <button class="win-opt imp-opt" onclick="declareWin('impostor')">💀 IMPOSTORS WIN<br><span style="font-size:.65rem;opacity:.7">Crewmates outnumbered</span></button>
+    </div>
+    <button class="btn-cancel" style="width:100%" onclick="closeModal('win-modal')">CANCEL</button>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-ov" id="reset-modal">
+  <div class="modal-box">
+    <div class="modal-ttl red">RESET GAME</div>
+    <div class="modal-body">This will clear all players, tasks and progress. Are you sure?</div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="closeModal('reset-modal')">CANCEL</button>
+      <button class="btn-ok-red" onclick="resetGame()">RESET</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════
+const HOST_PASSWORD = 'statiqhost2025';
+const API = 'https://api.jsonbin.io/v3/b';
+const COLORS = ['#FF4655','#00FF9C','#4FC3F7','#FFD600','#C084FC','#FF9800','#00BCD4','#E91E63','#8BC34A','#FF5722','#26C6DA','#AB47BC','#66BB6A'];
+
+const ALL_TASKS = [
+  {id:'t1',name:'Fix wiring',room:'ELECTRICAL',type:'wire'},
+  {id:'t2',name:'Upload data',room:'ADMIN',type:'hold',duration:20},
+  {id:'t3',name:'Body scan',room:'MEDBAY',type:'scan',duration:30},
+  {id:'t4',name:'Calibrate sensors',room:'NAVIGATION',type:'equation'},
+  {id:'t5',name:'Empty chute',room:'STORAGE',type:'equation'},
+  {id:'t6',name:'Fuel engines',room:'REACTOR',type:'sequence',length:6},
+  {id:'t7',name:'Submit report',room:'CAFETERIA',type:'typing',length:8},
+  {id:'t8',name:'Clear asteroids',room:'WEAPONS',type:'asteroids',count:10},
+];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let state = {players:{},meetings:[],log:[],gameOver:null,votingOpen:false};
+let binId = null;
+let currentUser = null;
+let currentRole = 'crewmate';
+let pendingKill = null;
+let pollInterval = null;
+let knownPlayers = new Set();
+let activeMgTaskId = null;
+let myVote = null; // track locally
+
+// ══════════════════════════════════════════
+// STARS
+// ══════════════════════════════════════════
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<120;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*2+.5;
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${sz}px;height:${sz}px;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;--min:${.05+Math.random()*.1};--max:${.4+Math.random()*.6}`;
+    c.appendChild(s);
+  }
+})();
+
+// ══════════════════════════════════════════
+// JSONBIN API
+// ══════════════════════════════════════════
+async function createBin(){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','X-Bin-Private':'false','X-Bin-Name':'statiq-crew-v3'},body:JSON.stringify({players:{},meetings:[],log:[],gameOver:null,votingOpen:false})});
+  if(!r.ok)throw new Error('create failed');
+  return (await r.json()).metadata.id;
+}
+async function readBin(){
+  const r=await fetch(`${API}/${binId}/latest`,{headers:{'X-Bin-Meta':'false'}});
+  if(!r.ok)throw new Error('read failed');
+  return await r.json();
+}
+async function writeBin(payload){
+  const r=await fetch(`${API}/${binId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!r.ok)throw new Error('write failed');
+}
+function sanitize(d){
+  return{
+    players:d?.players||{},meetings:d?.meetings||[],log:d?.log||[],
+    gameOver:d?.gameOver||null,votingOpen:d?.votingOpen||false
+  };
+}
+
+// ══════════════════════════════════════════
+// SESSION INIT
+// ══════════════════════════════════════════
+async function initSession(){
+  const hash=window.location.hash.replace('#','').trim();
+  if(hash&&hash.length>10){
+    binId=hash;
+    document.getElementById('gid-display').textContent='...'+binId.slice(-8);
+    try{const d=await readBin();state=sanitize(d);}catch(e){showErr('Could not connect to this session.');}
+  } else {
+    document.getElementById('gid-display').textContent='creating...';
+    try{binId=await createBin();window.location.hash=binId;document.getElementById('gid-display').textContent='...'+binId.slice(-8);}
+    catch(e){document.getElementById('gid-display').textContent='offline';showErr('Could not create session. Check your connection.');}
+  }
+}
+
+function copyLink(){
+  if(!binId)return;
+  const url=window.location.href.split('#')[0]+'#'+binId;
+  navigator.clipboard.writeText(url).then(()=>{
+    const el=document.getElementById('copy-hint');
+    el.textContent='copied! ✓';setTimeout(()=>el.textContent='click to copy',2000);
+  });
+}
+
+// ══════════════════════════════════════════
+// POLLING
+// ══════════════════════════════════════════
+function startPolling(){
+  if(pollInterval)clearInterval(pollInterval);
+  pollInterval=setInterval(async()=>{
+    try{
+      const d=await readBin();
+      const prevMeetings=(state.meetings||[]).length;
+      const prevVoting=state.votingOpen;
+      state=sanitize(d);
+      setSyncStatus('live');
+      if(currentRole==='host'){
+        Object.keys(state.players).forEach(n=>{if(!knownPlayers.has(n)){knownPlayers.add(n);showToast('🚀 '+n+' boarded the ship');}});
+        renderHostDashboard();
+        checkAutoWin();
+      } else {
+        renderPlayerScreen();
+        // New meeting
+        if(state.meetings.length>prevMeetings){
+          const last=state.meetings[state.meetings.length-1];
+          const key='mtg_'+last.ts;
+          if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');openMeetingOverlay(last.caller);}
+        }
+        // Voting closed
+        if(prevVoting&&!state.votingOpen){
+          document.getElementById('vote-closed-msg').style.display='block';
+          document.getElementById('vote-waiting').style.display='none';
+        }
+        // Meeting ended
+        if(!state.meetings.length||!state.meetings[state.meetings.length-1]?.active){
+          closeMeetingOverlay();
+        }
+        // Game over
+        if(state.gameOver)showWinScreen(state.gameOver);
+      }
+    }catch(e){setSyncStatus('err');}
+  },2500);
+}
+
+function setSyncStatus(s){
+  const dot=document.getElementById('sync-dot');const lbl=document.getElementById('sync-lbl');
+  if(!dot)return;
+  dot.className='sync-dot'+(s==='err'?' err':s==='saving'?' saving':'');
+  lbl.textContent=s==='live'?'live':s==='saving'?'saving...':'reconnecting...';
+}
+
+async function save(){
+  try{setSyncStatus('saving');await writeBin(state);setSyncStatus('live');}catch(e){setSyncStatus('err');}
+}
+
+// ══════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════
+function selectRole(r){
+  currentRole=r;
+  document.getElementById('btn-crew').classList.toggle('sel',r==='crewmate');
+  document.getElementById('btn-host').classList.toggle('sel',r==='host');
+  document.getElementById('host-pass-grp').classList.toggle('vis',r==='host');
+}
+
+async function handleLogin(){
+  const name=document.getElementById('login-name').value.trim();
+  const pass=document.getElementById('login-pass').value.trim();
+  document.getElementById('login-err').classList.remove('vis');
+  if(!name){showErr('Please enter your name.');return;}
+  if(!binId){showErr('Session not ready. Wait a moment.');return;}
+
+  if(currentRole==='host'){
+    if(pass!==HOST_PASSWORD){showErr('Wrong host password.');return;}
+    currentUser=name;
+    showScreen('screen-host');
+    document.getElementById('host-sub').textContent='Session: ...'+binId.slice(-8)+' · Share URL to invite crew';
+    await readBin().then(d=>state=sanitize(d));
+    renderHostDashboard();startPolling();return;
+  }
+
+  currentUser=name;showScreen('screen-conn');
+  try{
+    const d=await readBin();state=sanitize(d);
+    if(!state.players[name]){
+      const tasks=assignTasks();
+      state.players[name]={tasks:{},taskList:tasks,alive:true,isImpostor:false,joinedAt:Date.now(),vote:null};
+      addLog('join',`${name} joined the ship`);
+      await save();
+    }
+    showScreen('screen-player');
+    document.getElementById('p-name-disp').textContent=name.toUpperCase();
+    renderPlayerScreen();startPolling();
+  }catch(e){showScreen('screen-setup');showErr('Could not connect. Try again.');}
+}
+
+function showErr(msg){const el=document.getElementById('login-err');el.textContent=msg;el.classList.add('vis');}
+
+function assignTasks(){
+  // Pick 4-5 random tasks for this player
+  const count=Math.random()<.5?4:5;
+  const shuffled=[...ALL_TASKS].sort(()=>Math.random()-.5);
+  return shuffled.slice(0,count).map(t=>t.id);
+}
+
+// ══════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');if(s.id!=='screen-host')s.style.display='';});
+  const t=document.getElementById(id);
+  if(id==='screen-host'){t.style.display='flex';t.classList.add('active');}
+  else{t.classList.add('active');}
+}
+
+// ══════════════════════════════════════════
+// PLAYER SCREEN
+// ══════════════════════════════════════════
+function renderPlayerScreen(){
+  const me=state.players[currentUser];if(!me)return;
+  // Global progress
+  const gp=calcGlobalProgress();
+  document.getElementById('global-prog-fill').style.width=gp+'%';
+  document.getElementById('global-pct-lbl').textContent=gp+'%';
+  // Status badge
+  const badge=document.getElementById('p-status');
+  if(me.isImpostor){badge.textContent='⚠ IMPOSTOR';badge.className='sbadge s-imp';}
+  else if(!me.alive){badge.textContent='👻 GHOST';badge.className='sbadge s-ghost';}
+  else{badge.textContent='● ALIVE';badge.className='sbadge s-alive';}
+  // Ghost note
+  document.getElementById('ghost-note').style.display=(!me.alive&&!me.isImpostor)?'block':'none';
+  // My tasks
+  const myTasks=(me.taskList||[]).map(id=>ALL_TASKS.find(t=>t.id===id)).filter(Boolean);
+  const doneCnt=myTasks.filter(t=>me.tasks&&me.tasks[t.id]).length;
+  document.getElementById('task-hdr').textContent=me.isImpostor?'FAKE TASKS (for show only)':'YOUR TASKS — '+doneCnt+'/'+myTasks.length+' DONE';
+  document.getElementById('my-prog-fill').style.width=(myTasks.length?Math.round((doneCnt/myTasks.length)*100):0)+'%';
+  // Task cards
+  const grid=document.getElementById('tasks-grid');
+  const inMeeting=isMeetingActive();
+  grid.innerHTML='';
+  myTasks.forEach(task=>{
+    const isDone=!!(me.tasks&&me.tasks[task.id]);
+    const card=document.createElement('div');
+    card.className='task-card'+(isDone?' done':'')+(inMeeting&&!isDone?' locked':'')+(me.isImpostor?' fake':'');
+    card.innerHTML=`<span class="room-tag">${task.room}</span><div class="tinfo"><div class="tname">${task.name}</div><div class="tdesc">${getTaskDesc(task)}</div></div><div class="tchk">${isDone?'✓':''}</div>`;
+    if(!isDone&&!inMeeting)card.onclick=()=>openMiniGame(task);
+    grid.appendChild(card);
+  });
+  // Game over
+  if(state.gameOver)showWinScreen(state.gameOver);
+}
+
+function getTaskDesc(task){
+  switch(task.type){
+    case 'wire':return'Match colored wires to their pairs';
+    case 'hold':return`Hold the button for ${task.duration} seconds`;
+    case 'scan':return`Stay still for ${task.duration} seconds`;
+    case 'equation':return'Solve the randomized equation';
+    case 'sequence':return`Repeat the ${task.length}-color sequence`;
+    case 'typing':return`Retype the ${task.length}-character code`;
+    case 'asteroids':return`Destroy ${task.count} asteroids before they escape`;
+    default:return'Complete the task';
+  }
+}
+
+function calcGlobalProgress(){
+  const players=Object.values(state.players).filter(p=>!p.isImpostor);
+  if(!players.length)return 0;
+  let total=0,done=0;
+  players.forEach(p=>{
+    const list=(p.taskList||[]);
+    total+=list.length;
+    done+=list.filter(id=>p.tasks&&p.tasks[id]).length;
+  });
+  return total?Math.round((done/total)*100):0;
+}
+
+function isMeetingActive(){
+  const meetings=state.meetings||[];
+  if(!meetings.length)return false;
+  return !!meetings[meetings.length-1]?.active;
+}
+
+function showWinScreen(winner){
+  if(currentRole==='host')return;
+  const isCrew=winner==='crew';
+  document.getElementById('win-icon').textContent=isCrew?'🏆':'💀';
+  document.getElementById('win-ttl').textContent=isCrew?'CREW WINS!':'IMPOSTORS WIN!';
+  document.getElementById('win-ttl').className='win-ttl '+(isCrew?'crew':'imp');
+  document.getElementById('win-sub').textContent=isCrew?'The crewmates completed all tasks and survived!':'The impostors have taken over the ship...';
+  showScreen('screen-win');
+}
+
+// ══════════════════════════════════════════
+// MINI-GAMES
+// ══════════════════════════════════════════
+function openMiniGame(task){
+  activeMgTaskId=task.id;
+  document.getElementById('mg-title').textContent=task.name.toUpperCase();
+  document.getElementById('mg-room').textContent=task.room;
+  const content=document.getElementById('mg-content');
+  content.innerHTML='';
+  switch(task.type){
+    case 'wire':buildWireGame(content,task);break;
+    case 'hold':buildHoldGame(content,task);break;
+    case 'scan':buildScanGame(content,task);break;
+    case 'equation':buildEquationGame(content);break;
+    case 'sequence':buildSequenceGame(content,task);break;
+    case 'typing':buildTypingGame(content,task);break;
+    case 'asteroids':buildAsteroidsGame(content,task);break;
+  }
+  document.getElementById('mg-overlay').classList.add('vis');
+}
+
+function closeMiniGame(){
+  document.getElementById('mg-overlay').classList.remove('vis');
+  activeMgTaskId=null;
+}
+
+async function completeTask(taskId){
+  const me=state.players[currentUser];if(!me)return;
+  if(!state.players[currentUser].tasks)state.players[currentUser].tasks={};
+  state.players[currentUser].tasks[taskId]=Date.now();
+  const task=ALL_TASKS.find(t=>t.id===taskId);
+  if(!me.isImpostor)addLog('task',`${currentUser} completed "${task.name}" in ${task.room}`);
+  closeMiniGame();renderPlayerScreen();
+  if(!me.isImpostor){
+    await save();
+    checkCrewWin();
+  }
+}
+
+function checkCrewWin(){
+  if(calcGlobalProgress()>=100){declareWin('crew');}
+}
+
+// ── WIRE GAME ──
+function buildWireGame(c,task){
+  const wireColors=['#FF4655','#00FF9C','#4FC3F7','#FFD600','#C084FC','#FF9800'];
+  const pairs=4;
+  const leftColors=wireColors.slice(0,pairs);
+  const rightColors=[...leftColors].sort(()=>Math.random()-.5);
+  let selected=null;const connected=new Set();
+  let solved=0;
+
+  c.innerHTML=`<div class="wire-wrap">
+    <div class="wire-col" id="wire-left"></div>
+    <div class="wire-canvas"><svg id="wire-svg"></svg></div>
+    <div class="wire-col" id="wire-right"></div>
+  </div><div style="font-size:.72rem;color:var(--muted)">Connect matching wire colors</div>`;
+
+  const leftCol=c.querySelector('#wire-left');
+  const rightCol=c.querySelector('#wire-right');
+
+  leftColors.forEach((color,i)=>{
+    const n=document.createElement('div');
+    n.className='wire-node';n.dataset.side='left';n.dataset.idx=i;n.dataset.color=color;
+    n.style.cssText=`border-color:${color};color:${color};background:${color}22`;
+    n.onclick=()=>handleWireClick(n,color,'left',i);
+    leftCol.appendChild(n);
+  });
+  rightColors.forEach((color,i)=>{
+    const n=document.createElement('div');
+    n.className='wire-node';n.dataset.side='right';n.dataset.idx=i;n.dataset.color=color;
+    n.style.cssText=`border-color:${color};color:${color};background:${color}22`;
+    n.onclick=()=>handleWireClick(n,color,'right',i);
+    rightCol.appendChild(n);
+  });
+
+  function handleWireClick(node,color,side,idx){
+    if(connected.has(color))return;
+    if(!selected){
+      selected={node,color,side};node.classList.add('selected');
+    } else {
+      if(selected.color===color&&selected.side!==side){
+        // Match!
+        selected.node.classList.remove('selected');selected.node.classList.add('connected');
+        node.classList.add('connected');connected.add(color);selected=null;solved++;
+        drawLines();
+        if(solved===pairs)setTimeout(()=>completeTask(task.id),400);
+      } else {
+        selected.node.classList.remove('selected');
+        if(selected.color!==color){node.classList.add('selected');selected={node,color,side};}
+        else selected=null;
+      }
+    }
+  }
+
+  function drawLines(){
+    const svg=c.querySelector('#wire-svg');
+    const wrap=c.querySelector('.wire-canvas');
+    svg.innerHTML='';
+    const wRect=wrap.getBoundingClientRect();
+    connected.forEach(color=>{
+      const ln=leftCol.querySelector(`[data-color="${color}"]`);
+      const rn=rightCol.querySelector(`[data-color="${color}"]`);
+      if(!ln||!rn)return;
+      const lr=ln.getBoundingClientRect();const rr=rn.getBoundingClientRect();
+      const x1=lr.right-wRect.left;const y1=lr.top+lr.height/2-wRect.top;
+      const x2=rr.left-wRect.left;const y2=rr.top+rr.height/2-wRect.top;
+      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+      line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+      line.setAttribute('stroke',color);line.setAttribute('stroke-width','2.5');
+      svg.appendChild(line);
+    });
+  }
+}
+
+// ── HOLD GAME ──
+function buildHoldGame(c,task){
+  const dur=task.duration;
+  let holding=false,elapsed=0,timer=null;
+
+  c.innerHTML=`<div class="hold-timer" id="hold-timer">${dur}s</div>
+  <div class="hold-btn" id="hold-btn"><div class="hold-fill" id="hold-fill" style="height:0%"></div>HOLD</div>
+  <div style="font-size:.7rem;color:var(--muted);margin-top:.5rem">Hold the button for ${dur} seconds without releasing</div>`;
+
+  const btn=c.querySelector('#hold-btn');
+  const fill=c.querySelector('#hold-fill');
+  const timerEl=c.querySelector('#hold-timer');
+
+  function start(){
+    if(holding)return;holding=true;btn.classList.add('holding');
+    timer=setInterval(()=>{
+      elapsed+=.1;
+      const pct=Math.min((elapsed/dur)*100,100);
+      fill.style.height=pct+'%';
+      timerEl.textContent=(dur-elapsed).toFixed(1)+'s';
+      if(elapsed>=dur){clearInterval(timer);completeTask(task.id);}
+    },100);
+  }
+  function stop(){
+    if(!holding)return;holding=false;btn.classList.remove('holding');
+    clearInterval(timer);elapsed=0;fill.style.height='0%';timerEl.textContent=dur+'s';
+  }
+
+  btn.addEventListener('mousedown',start);btn.addEventListener('touchstart',e=>{e.preventDefault();start();},{passive:false});
+  document.addEventListener('mouseup',stop);document.addEventListener('touchend',stop);
+}
+
+// ── SCAN GAME ──
+function buildScanGame(c,task){
+  const dur=task.duration;
+  let elapsed=0,failed=false,timer=null,running=false;
+
+  c.innerHTML=`<div class="scanner-timer" id="scan-timer">${dur}s</div>
+  <div class="scanner-wrap"><div class="scanner-body">🧑</div><div class="scanner-beam"></div></div>
+  <div class="scanner-warn" id="scan-warn"></div>
+  <button id="scan-start" style="background:var(--green);color:#000;border:none;border-radius:8px;padding:.6rem 1.5rem;font-family:var(--font-d);font-size:.65rem;letter-spacing:.1em;cursor:pointer;margin-top:.3rem">START SCAN</button>
+  <div style="font-size:.68rem;color:var(--muted);margin-top:.6rem">Don't tap or click anything for ${dur} seconds!</div>`;
+
+  const timerEl=c.querySelector('#scan-timer');
+  const warn=c.querySelector('#scan-warn');
+  const startBtn=c.querySelector('#scan-start');
+
+  function startScan(){
+    if(running)return;running=true;startBtn.style.display='none';elapsed=0;
+    timer=setInterval(()=>{
+      elapsed+=.1;timerEl.textContent=(dur-elapsed).toFixed(1)+'s';
+      if(elapsed>=dur){clearInterval(timer);completeTask(task.id);}
+    },100);
+    // Listen for any interaction
+    document.addEventListener('click',onFail,{once:true,capture:true});
+    document.addEventListener('touchstart',onFail,{once:true,capture:true});
+  }
+
+  function onFail(e){
+    if(!running)return;
+    // Ignore if it's the start button or close button
+    if(e.target===startBtn||e.target.classList.contains('mg-close'))return;
+    failed=true;clearInterval(timer);running=false;
+    timerEl.textContent=dur+'s';warn.textContent='Moved! Starting over...';
+    setTimeout(()=>{warn.textContent='';startBtn.style.display='';elapsed=0;},1500);
+  }
+
+  startBtn.onclick=startScan;
+}
+
+// ── EQUATION GAME ──
+function buildEquationGame(c){
+  function newEq(){
+    const ops=['+','-','*'];const op=ops[Math.floor(Math.random()*ops.length)];
+    let a,b,ans;
+    if(op==='+'){a=Math.floor(Math.random()*50)+10;b=Math.floor(Math.random()*50)+10;ans=a+b;}
+    else if(op==='-'){a=Math.floor(Math.random()*50)+30;b=Math.floor(Math.random()*30)+1;ans=a-b;}
+    else{a=Math.floor(Math.random()*12)+2;b=Math.floor(Math.random()*12)+2;ans=a*b;}
+    const sym=op==='*'?'×':op;
+    return{display:`${a} ${sym} ${b} = ?`,answer:ans};
+  }
+  let eq=newEq();
+
+  c.innerHTML=`<div class="eq-display" id="eq-display">${eq.display}</div>
+  <input class="eq-inp" id="eq-inp" type="number" placeholder="Your answer..." />
+  <div class="eq-feedback" id="eq-feedback"></div>
+  <button id="eq-submit" style="background:var(--yellow);color:#000;border:none;border-radius:8px;padding:.65rem 1.5rem;font-family:var(--font-d);font-size:.65rem;letter-spacing:.1em;cursor:pointer">SUBMIT</button>`;
+
+  const inp=c.querySelector('#eq-inp');
+  const fb=c.querySelector('#eq-feedback');
+  const display=c.querySelector('#eq-display');
+
+  function check(){
+    const val=parseInt(inp.value);
+    if(val===eq.answer){
+      fb.style.color=getComputedStyle(document.documentElement).getPropertyValue('--green');
+      fb.textContent='✓ Correct!';
+      setTimeout(()=>completeTask(activeMgTaskId),600);
+    } else {
+      fb.style.color=getComputedStyle(document.documentElement).getPropertyValue('--red');
+      fb.textContent='✗ Wrong! Try again.';
+      eq=newEq();setTimeout(()=>{display.textContent=eq.display;inp.value='';fb.textContent='';},900);
+    }
+  }
+  c.querySelector('#eq-submit').onclick=check;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+  inp.focus();
+}
+
+// ── SEQUENCE GAME ──
+function buildSequenceGame(c,task){
+  const seqColors=['#FF4655','#00FF9C','#4FC3F7','#FFD600','#C084FC','#FF9800'];
+  const len=task.length;
+  const sequence=Array.from({length:len},()=>seqColors[Math.floor(Math.random()*seqColors.length)]);
+  let showing=false,playerIdx=0;
+
+  c.innerHTML=`<div class="seq-display" id="seq-dots"></div>
+  <div class="seq-btns" id="seq-btns"></div>
+  <div class="seq-status" id="seq-status">Watch the sequence...</div>`;
+
+  const dots=c.querySelector('#seq-dots');
+  const btns=c.querySelector('#seq-btns');
+  const status=c.querySelector('#seq-status');
+
+  // Build dots
+  sequence.forEach((col,i)=>{
+    const d=document.createElement('div');d.className='seq-dot';d.style.background=col+'44';d.style.borderColor=col;
+    dots.appendChild(d);
+  });
+
+  // Build buttons
+  seqColors.forEach(col=>{
+    const b=document.createElement('button');b.className='seq-btn';
+    b.style.cssText=`border-color:${col};color:${col}`;b.textContent='●';b.dataset.color=col;
+    b.onclick=()=>handleSeqClick(col,b);btns.appendChild(b);
+  });
+
+  function flash(i,cb){
+    if(i>=sequence.length){setTimeout(cb,400);return;}
+    const dot=dots.children[i];const col=sequence[i];
+    dot.style.background=col;dot.classList.add('active');
+    setTimeout(()=>{dot.style.background=col+'44';dot.classList.remove('active');setTimeout(()=>flash(i+1,cb),300);},500);
+  }
+
+  function handleSeqClick(col,btn){
+    if(showing)return;
+    btn.style.background=col+'44';setTimeout(()=>btn.style.background='transparent',200);
+    const dot=dots.children[playerIdx];
+    if(col===sequence[playerIdx]){
+      dot.style.background=sequence[playerIdx];playerIdx++;
+      if(playerIdx===sequence.length){status.textContent='✓ Sequence complete!';setTimeout(()=>completeTask(task.id),500);}
+      else status.textContent=`${playerIdx}/${sequence.length} correct...`;
+    } else {
+      status.textContent='✗ Wrong! Watch again...';playerIdx=0;
+      dots.querySelectorAll('.seq-dot').forEach(d=>d.style.background='transparent');
+      showing=true;setTimeout(()=>{showing=false;flash(0,()=>{status.textContent='Your turn!';});},800);
+    }
+  }
+
+  // Show sequence first
+  showing=true;setTimeout(()=>{flash(0,()=>{showing=false;status.textContent='Your turn! Repeat the sequence.';});},600);
+}
+
+// ── TYPING GAME ──
+function buildTypingGame(c,task){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code=Array.from({length:task.length},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+
+  c.innerHTML=`<div style="font-size:.68rem;color:var(--muted);margin-bottom:.6rem">Retype the code exactly:</div>
+  <div class="type-code" id="type-code">${code}</div>
+  <input class="type-inp" id="type-inp" type="text" placeholder="Type here..." maxlength="${task.length}" autocomplete="off"/>
+  <div class="eq-feedback" id="type-fb"></div>`;
+
+  const inp=c.querySelector('#type-inp');
+  const fb=c.querySelector('#type-fb');
+
+  inp.addEventListener('input',()=>{
+    const val=inp.value.toUpperCase();inp.value=val;
+    if(val.length===task.length){
+      if(val===code){
+        fb.style.color='var(--green)';fb.textContent='✓ Correct!';
+        setTimeout(()=>completeTask(task.id),500);
+      } else {
+        fb.style.color='var(--red)';fb.textContent='✗ Wrong! Try again.';
+        setTimeout(()=>{inp.value='';fb.textContent='';},700);
+      }
+    } else {fb.textContent='';}
+  });
+  inp.focus();
+}
+
+// ── ASTEROIDS GAME ──
+function buildAsteroidsGame(c,task){
+  const total=task.count;let hit=0;let active=true;
+
+  c.innerHTML=`<div class="ast-score" id="ast-score">0 / ${total}</div>
+  <div class="ast-wrap" id="ast-wrap"></div>
+  <div style="font-size:.68rem;color:var(--muted)">Tap the asteroids before they disappear!</div>`;
+
+  const wrap=c.querySelector('#ast-wrap');
+  const score=c.querySelector('#ast-score');
+  const emojis=['☄️','🌑','🪨'];
+
+  function spawnAsteroid(){
+    if(!active)return;
+    const ast=document.createElement('div');ast.className='asteroid';
+    const ww=wrap.offsetWidth-40;const wh=wrap.offsetHeight-40;
+    const x=Math.random()*ww;const y=Math.random()*wh;
+    ast.style.left=x+'px';ast.style.top=y+'px';
+    ast.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    const timeout=setTimeout(()=>{ast.remove();if(active)spawnAsteroid();},1800);
+    ast.onclick=()=>{
+      clearTimeout(timeout);ast.remove();hit++;
+      score.textContent=`${hit} / ${total}`;
+      if(hit>=total){active=false;completeTask(task.id);}
+      else spawnAsteroid();
+    };
+    wrap.appendChild(ast);
+  }
+
+  // Spawn up to 3 at a time
+  setTimeout(spawnAsteroid,200);
+  setTimeout(spawnAsteroid,600);
+  setTimeout(spawnAsteroid,1000);
+}
+
+// ══════════════════════════════════════════
+// MEETINGS
+// ══════════════════════════════════════════
+async function callMeeting(){
+  const ts=Date.now();
+  state.meetings.push({ts,caller:currentUser,active:true,votes:{}});
+  state.votingOpen=true;
+  addLog('meet',`🚨 Emergency meeting called by ${currentUser}`);
+  document.getElementById('btn-call-meet').disabled=true;
+  document.getElementById('btn-close-vote').classList.add('vis');
+  document.getElementById('btn-end-meet').classList.add('vis');
+  renderHostDashboard();await save();
+}
+
+async function closeVoting(){
+  state.votingOpen=false;
+  document.getElementById('btn-close-vote').classList.remove('vis');
+  addLog('meet','🗳️ Voting closed');
+  renderHostDashboard();await save();
+}
+
+async function endMeeting(){
+  if(state.meetings.length){state.meetings[state.meetings.length-1].active=false;}
+  state.votingOpen=false;
+  document.getElementById('btn-call-meet').disabled=false;
+  document.getElementById('btn-close-vote').classList.remove('vis');
+  document.getElementById('btn-end-meet').classList.remove('vis');
+  addLog('meet','Meeting ended — tasks resumed');
+  renderHostDashboard();await save();
+}
+
+function openMeetingOverlay(caller){
+  myVote=null;
+  document.getElementById('meet-caller-sub').textContent='Called by '+(caller||'Host');
+  document.getElementById('vote-closed-msg').style.display='none';
+  document.getElementById('vote-waiting').style.display='block';
+  renderVoteGrid();
+  document.getElementById('meeting-overlay').classList.add('vis');
+}
+
+function closeMeetingOverlay(){
+  const overlay=document.getElementById('meeting-overlay');
+  if(!isMeetingActive()&&overlay.classList.contains('vis'))overlay.classList.remove('vis');
+}
+
+function renderVoteGrid(){
+  const grid=document.getElementById('vote-grid');
+  const skip=document.getElementById('vote-skip-btn');
+  const players=Object.entries(state.players).filter(([n,p])=>p.alive&&!p.isImpostor&&n!==currentUser);
+  const votes=getCurrentVotes();
+  const totalVoters=Object.values(state.players).filter(p=>p.alive).length;
+  const votedCount=Object.keys(votes).length;
+  document.getElementById('vote-waiting').textContent=`${votedCount}/${totalVoters} voted`;
+
+  grid.innerHTML='';
+  players.forEach(([name,p],i)=>{
+    const color=COLORS[i%COLORS.length];
+    const voteCount=Object.values(votes).filter(v=>v===name).length;
+    const card=document.createElement('div');
+    const isMyVote=myVote===name;
+    const hasVoted=!!myVote;
+    card.className='vote-card'+(isMyVote?' voted-this':hasVoted?' voted':'');
+    card.innerHTML=`<div class="vote-avatar" style="background:${color}22;color:${color};border:1px solid ${color}44">${name.charAt(0).toUpperCase()}</div><div class="vote-name">${name}</div><div class="vote-count">${voteCount>0?voteCount+'🗳':''}</div>`;
+    if(!hasVoted)card.onclick=()=>castVote(name);
+    grid.appendChild(card);
+  });
+
+  skip.className='vote-skip'+(myVote==='__skip__'?' voted-this':myVote?' voted':'');
+  const skipCount=Object.values(votes).filter(v=>v==='__skip__').length;
+  skip.innerHTML=`⏭ SKIP VOTE${skipCount>0?' ('+skipCount+')':''}`;
+  if(!myVote)skip.onclick=()=>castVote('__skip__');else skip.onclick=null;
+}
+
+function getCurrentVotes(){
+  const meetings=state.meetings||[];
+  if(!meetings.length)return{};
+  return meetings[meetings.length-1]?.votes||{};
+}
+
+async function castVote(target){
+  if(myVote)return;
+  myVote=target;
+  const meetings=state.meetings||[];
+  if(!meetings.length)return;
+  meetings[meetings.length-1].votes=meetings[meetings.length-1].votes||{};
+  meetings[meetings.length-1].votes[currentUser]=target;
+  state.meetings=meetings;
+  renderVoteGrid();
+  await save();
+}
+
+// ══════════════════════════════════════════
+// HOST DASHBOARD
+// ══════════════════════════════════════════
+function renderHostDashboard(){
+  const players=Object.entries(state.players||{});
+  const aliveCrew=players.filter(([,p])=>p.alive&&!p.isImpostor);
+  const aliveImp=players.filter(([,p])=>p.alive&&p.isImpostor);
+  const eliminated=players.filter(([,p])=>!p.alive);
+
+  // Overall progress
+  const gp=calcGlobalProgress();
+  document.getElementById('overall-bar').style.width=gp+'%';
+  document.getElementById('overall-pct').textContent=gp+'%';
+  document.getElementById('alive-cnt').textContent=aliveCrew.length+' crew / '+aliveImp.length+' imp alive';
+
+  // Players list
+  const list=document.getElementById('host-players');
+  if(!players.length){list.innerHTML='<div class="no-p">Waiting for players...</div>';}
+  else{
+    const sorted=[...players.filter(([,p])=>p.alive),...players.filter(([,p])=>!p.alive)];
+    list.innerHTML=sorted.map(([name,p],i)=>{
+      const color=COLORS[i%COLORS.length];
+      const myTasks=(p.taskList||[]);
+      const done=myTasks.filter(id=>p.tasks&&p.tasks[id]).length;
+      const isElim=!p.alive;const isImp=p.isImpostor;
+      return`<div class="player-row ${isElim?'elim-row':''}">
+        <div class="p-avatar" style="background:${color}22;color:${color};border:1px solid ${color}44">${name.charAt(0).toUpperCase()}</div>
+        <div class="p-info">
+          <div class="p-name">${name}<span class="p-role ${isImp?'imp':'crew'}">${isImp?'IMP':'CREW'}</span></div>
+          <div class="p-meta">${done}/${myTasks.length} tasks${isElim?' · ELIMINATED':''}</div>
+        </div>
+        <div class="p-actions">
+          ${isImp
+            ?`<button class="btn-mark-crew" onclick="markRole('${name}',false)">→CREW</button>`
+            :`<button class="btn-mark-imp" onclick="markRole('${name}',true)">→IMP</button>`
+          }
+          ${isElim
+            ?`<button class="btn-revive" onclick="revivePlayer('${name}')">REVIVE</button>`
+            :`<button class="btn-kill" onclick="openKillModal('${name}')">ELIM</button>`
+          }
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Vote tally (during meeting)
+  const tallyWrap=document.getElementById('vote-tally-wrap');
+  if(isMeetingActive()){
+    tallyWrap.style.display='block';
+    const votes=getCurrentVotes();
+    const candidates={};
+    Object.values(votes).forEach(v=>{candidates[v]=(candidates[v]||0)+1;});
+    const totalVoters=players.filter(([,p])=>p.alive).length;
+    const votedCount=Object.keys(votes).length;
+    const rows=document.getElementById('tally-rows');
+    rows.innerHTML=`<div class="tally-row"><div class="tally-name" style="color:var(--muted)">Voted: ${votedCount}/${totalVoters}</div></div>`;
+    Object.entries(candidates).sort((a,b)=>b[1]-a[1]).forEach(([name,cnt])=>{
+      const pct=Math.round((cnt/totalVoters)*100);
+      rows.innerHTML+=`<div class="tally-row"><div class="tally-name">${name==='__skip__'?'⏭ Skip':name}</div><div class="tally-bar-wrap"><div class="tally-bar-fill" style="width:${pct}%"></div></div><div class="tally-count">${cnt}</div></div>`;
+    });
+  } else {tallyWrap.style.display='none';}
+
+  // Task breakdown
+  const tdCount=ALL_TASKS.map(task=>players.filter(([,p])=>!p.isImpostor&&p.tasks&&p.tasks[task.id]).length);
+  const crewCount=players.filter(([,p])=>!p.isImpostor).length;
+  document.getElementById('tasks-done-cnt').textContent=tdCount.reduce((a,b)=>a+b,0)+' done';
+  document.getElementById('host-tasks').innerHTML=ALL_TASKS.map((task,i)=>{
+    const d=tdCount[i];const pct=crewCount>0?Math.round((d/crewCount)*100):0;
+    return`<div class="task-prog-row"><div class="task-prog-name">${task.name}</div><div class="task-prog-bar-wrap"><div class="task-prog-bar-fill" style="width:${pct}%"></div></div><div class="task-prog-pct">${d}/${crewCount}</div></div>`;
+  }).join('');
+
+  // Event log
+  const logEl=document.getElementById('ev-log');
+  const entries=state.log||[];
+  if(entries.length){
+    logEl.innerHTML=[...entries].reverse().slice(0,30).map(e=>`<div class="log-row"><span class="log-t">${e.time}</span><span class="lc-${e.type}">${e.msg}</span></div>`).join('');
+  }
+}
+
+function checkAutoWin(){
+  const players=Object.values(state.players||{});
+  const aliveCrew=players.filter(p=>p.alive&&!p.isImpostor).length;
+  const aliveImp=players.filter(p=>p.alive&&p.isImpostor).length;
+  if(aliveImp>0&&aliveCrew<=aliveImp&&!state.gameOver){declareWin('impostor');}
+  if(calcGlobalProgress()>=100&&aliveImp>0&&!state.gameOver){declareWin('crew');}
+}
+
+// ══════════════════════════════════════════
+// KILL / REVIVE / ROLES
+// ══════════════════════════════════════════
+function openKillModal(name){
+  pendingKill=name;
+  document.getElementById('kill-modal-body').textContent=`Eliminate ${name}? They will become a ghost but can still complete tasks.`;
+  openModal('kill-modal');
+}
+
+async function confirmKill(){
+  if(!pendingKill)return;
+  const name=pendingKill;
+  state.players[name].alive=false;
+  addLog('kill',`${name} was eliminated 💀`);
+  closeModal('kill-modal');renderHostDashboard();
+  await save();checkAutoWin();
+}
+
+async function revivePlayer(name){
+  state.players[name].alive=true;
+  addLog('join',`${name} was revived`);
+  renderHostDashboard();await save();
+}
+
+async function markRole(name,isImpostor){
+  state.players[name].isImpostor=isImpostor;
+  addLog('join',`${name} marked as ${isImpostor?'IMPOSTOR':'CREWMATE'}`);
+  renderHostDashboard();await save();
+}
+
+// ══════════════════════════════════════════
+// WIN
+// ══════════════════════════════════════════
+function openWinModal(){openModal('win-modal');}
+
+async function declareWin(winner){
+  state.gameOver=winner;
+  addLog('win',winner==='crew'?'🏆 CREWMATES WIN!':'💀 IMPOSTORS WIN!');
+  closeModal('win-modal');renderHostDashboard();await save();
+}
+
+// ══════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════
+function confirmReset(){openModal('reset-modal');}
+async function resetGame(){
+  state={players:{},meetings:[],log:[],gameOver:null,votingOpen:false};
+  knownPlayers=new Set();myVote=null;
+  document.getElementById('btn-call-meet').disabled=false;
+  document.getElementById('btn-close-vote').classList.remove('vis');
+  document.getElementById('btn-end-meet').classList.remove('vis');
+  closeModal('reset-modal');renderHostDashboard();await save();
+}
+
+// ══════════════════════════════════════════
+// MODALS / TOAST
+// ══════════════════════════════════════════
+function openModal(id){document.getElementById(id).classList.add('vis');}
+function closeModal(id){document.getElementById(id).classList.remove('vis');if(id==='kill-modal')pendingKill=null;}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('vis');
+  setTimeout(()=>t.classList.remove('vis'),3000);
+}
+
+// ══════════════════════════════════════════
+// LOG
+// ══════════════════════════════════════════
+function addLog(type,msg){
+  if(!state.log)state.log=[];
+  const now=new Date();
+  const time=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  state.log.push({type,msg,time,ts:Date.now()});
+  if(state.log.length>100)state.log=state.log.slice(-100);
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+document.getElementById('login-name').addEventListener('keydown',e=>{if(e.key==='Enter')handleLogin();});
+initSession();
+</script>
+</body>
+</html>
